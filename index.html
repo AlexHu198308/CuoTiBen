@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>南京中考 · AI 错题本</title>
+<style>
+  :root{
+    --blue:#2f6bff; --blue-dark:#1f4fd6; --bg:#f4f6fb; --card:#fff;
+    --text:#1a1a1a; --sub:#8a8f9c; --line:#e6e9f2; --green:#18a058;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.6; padding-bottom:24px;}
+  .header{position:sticky; top:0; z-index:10; background:var(--blue);
+    color:#fff; padding:14px 16px; display:flex; align-items:center; justify-content:space-between;}
+  .header h1{font-size:19px; margin:0; font-weight:600;}
+  .header .btn-ghost{background:rgba(255,255,255,.18); color:#fff; border:none;
+    border-radius:8px; padding:7px 12px; font-size:14px;}
+  .container{max-width:680px; margin:0 auto; padding:12px;}
+
+  .card{background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px;
+    box-shadow:0 1px 4px rgba(30,40,80,.06);}
+
+  /* 科目选择 */
+  .subjects{display:flex; flex-wrap:wrap; gap:8px;}
+  .subject-chip{padding:8px 14px; border-radius:20px; background:#eef1f9; color:#444;
+    border:1px solid transparent; font-size:14px; cursor:pointer; user-select:none;}
+  .subject-chip.active{background:var(--blue); color:#fff; font-weight:600;}
+
+  /* 上传区 */
+  .up-row{display:flex; gap:10px; margin-bottom:10px;}
+  .up-btn{flex:1; text-align:center; padding:12px 8px; border-radius:12px;
+    border:1.5px dashed #b9c3e8; background:#f7f9ff; cursor:pointer; font-size:14px; color:var(--blue-dark);}
+  .up-btn:active{background:#eef2ff;}
+  .up-btn.has-img{border-style:solid; border-color:var(--green);}
+  .thumb-wrap{display:flex; gap:10px; margin-bottom:8px;}
+  .thumb{width:72px; height:72px; border-radius:10px; object-fit:cover; border:1px solid var(--line); background:#f0f0f0;}
+  .thumb.hidden{display:none;}
+  textarea{width:100%; border:1px solid var(--line); border-radius:10px; padding:10px;
+    font-size:15px; font-family:inherit; resize:vertical; min-height:56px; margin-bottom:8px;}
+  .label{font-size:13px; color:var(--sub); margin:6px 0 4px;}
+
+  .btn-primary{width:100%; background:var(--blue); color:#fff; border:none; border-radius:12px;
+    padding:14px; font-size:16px; font-weight:600; cursor:pointer; margin-top:6px;}
+  .btn-primary:active{background:var(--blue-dark);}
+  .btn-primary:disabled{background:#aab6d8;}
+  .btn-second{background:#fff; color:var(--blue); border:1px solid var(--blue); border-radius:12px;
+    padding:11px; font-size:15px; cursor:pointer; margin-top:8px; width:100%;}
+
+  /* 结果 tab */
+  .tabs{display:flex; gap:6px; margin-bottom:10px;}
+  .tab{flex:1; text-align:center; padding:9px 4px; border-radius:10px; background:#eef1f9;
+    font-size:14px; cursor:pointer; color:#555;}
+  .tab.active{background:var(--blue); color:#fff; font-weight:600;}
+  .result-box{background:#fbfcff; border:1px solid var(--line); border-radius:12px; padding:12px;
+    white-space:pre-wrap; font-size:15px; min-height:120px;}
+  .section-title{font-weight:600; color:var(--blue-dark); margin:0 0 6px;}
+
+  /* 巩固练习 */
+  .practice-item{border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px;}
+  .practice-q{margin:0 0 8px; font-size:15px;}
+  .answer-toggle{color:var(--blue); background:none; border:none; font-size:14px; padding:0; cursor:pointer;}
+  .answer{display:none; margin-top:8px; padding:10px; background:#f0f7ff; border-radius:8px;
+    color:#0a5c9e; font-size:14px; white-space:pre-wrap;}
+
+  /* 历史 */
+  .history-item{border-bottom:1px solid var(--line); padding:10px 0;}
+  .history-item:last-child{border-bottom:none;}
+  .history-top{display:flex; align-items:center; gap:8px;}
+  .history-subject{background:#eef1f9; color:#555; border-radius:6px; padding:2px 8px; font-size:12px;}
+  .history-time{color:var(--sub); font-size:12px;}
+  .history-q{font-size:14px; margin:6px 0; color:#333;}
+  .history-actions{text-align:right;}
+
+  .status{font-size:13px; color:var(--sub); text-align:center; margin:8px 0;}
+  .hidden{display:none !important;}
+
+  /* 设置弹窗 */
+  .modal-bg{position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:100;
+    display:flex; align-items:flex-end; justify-content:center;}
+  .modal{background:#fff; width:100%; max-width:680px; border-radius:18px 18px 0 0;
+    padding:20px; max-height:88vh; overflow:auto;}
+  .modal h2{margin:0 0 14px; font-size:18px;}
+  .modal input{width:100%; border:1px solid var(--line); border-radius:10px; padding:11px;
+    font-size:15px; margin-bottom:10px;}
+  .modal .tip{font-size:12px; color:var(--sub); margin:4px 0 12px;}
+  .modal .row{display:flex; gap:10px;}
+  .modal .row .btn-primary{flex:1;}
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>AI 错题本</h1>
+    <button class="btn-ghost" onclick="openSettings()">设置</button>
+  </div>
+
+  <div class="container">
+    <!-- 科目 -->
+    <div class="card">
+      <div class="section-title" style="margin-bottom:8px;">选择科目</div>
+      <div class="subjects" id="subjectList"></div>
+    </div>
+
+    <!-- 上传 -->
+    <div class="card">
+      <div class="section-title" style="margin-bottom:8px;">错题录入</div>
+      <div class="up-row">
+        <div class="up-btn" id="qBtn" onclick="document.getElementById('qInput').click()">
+          拍/选 题目照片
+        </div>
+        <div class="up-btn" id="aBtn" onclick="document.getElementById('aInput').click()">
+          拍/选 我的错误答案
+        </div>
+      </div>
+      <input type="file" id="qInput" accept="image/*" capture="environment" style="display:none">
+      <input type="file" id="aInput" accept="image/*" capture="environment" style="display:none">
+
+      <div class="thumb-wrap">
+        <img id="qThumb" class="thumb hidden" alt="题目">
+        <img id="aThumb" class="thumb hidden" alt="错误答案">
+      </div>
+
+      <div class="label">题目文字（可选）</div>
+      <textarea id="qText" placeholder="也可直接粘贴题目文字"></textarea>
+      <div class="label">错误答案文字（可选）</div>
+      <textarea id="aText" placeholder="可粘贴你当时的错误答案"></textarea>
+
+      <button class="btn-primary" id="analyzeBtn" onclick="analyze()">AI 分析</button>
+      <div class="status" id="status"></div>
+    </div>
+
+    <!-- 结果 -->
+    <div class="card hidden" id="resultCard">
+      <div class="tabs">
+        <div class="tab active" id="tab0" onclick="switchTab(0)">解题答案</div>
+        <div class="tab" id="tab1" onclick="switchTab(1)">错因订正</div>
+        <div class="tab" id="tab2" onclick="switchTab(2)">巩固练习</div>
+      </div>
+      <div class="result-box hidden" id="panel0"></div>
+      <div class="result-box hidden" id="panel1"></div>
+      <div id="panel2"></div>
+      <button class="btn-second" onclick="saveRecord()">保存到错题本</button>
+    </div>
+
+    <!-- 历史 -->
+    <div class="card">
+      <div class="section-title" style="margin-bottom:8px;">错题历史</div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div class="modal-bg hidden" id="settingsModal">
+    <div class="modal">
+      <h2>API 设置</h2>
+      <div class="label">DeepSeek API Key</div>
+      <input type="password" id="cfgKey" placeholder="sk-...">
+      <div class="label">接口地址 Base URL</div>
+      <input type="text" id="cfgUrl" placeholder="https://api.deepseek.com">
+      <div class="label">模型名称</div>
+      <input type="text" id="cfgModel" placeholder="deepseek-v4-flash-vision-exp">
+      <div class="tip">API Key 可在 platform.deepseek.com 获取，仅保存在本机浏览器中。</div>
+      <div class="row">
+        <button class="btn-second" onclick="closeSettings()">取消</button>
+        <button class="btn-primary" style="margin-top:0;" onclick="saveSettings()">保存</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ================= 全局状态与设置 ================= */
+const SUBJECTS = ["语文","数学","英语","物理","化学","道德与法治","历史","地理","生物"];
+let currentSubject = SUBJECTS[0];
+let questionImage = null;   // 压缩后的 dataURL
+let answerImage = null;     // 压缩后的 dataURL
+let currentAnalysis = null;
+
+function loadSettings(){
+  try{
+    return JSON.parse(localStorage.getItem('cb_settings') || 'null') || {
+      apiKey:'', baseUrl:'https://api.deepseek.com', model:'deepseek-v4-flash-vision-exp'
+    };
+  }catch(e){ return {apiKey:'', baseUrl:'https://api.deepseek.com', model:'deepseek-v4-flash-vision-exp'}; }
+}
+function persistSettings(s){ localStorage.setItem('cb_settings', JSON.stringify(s)); }
+
+/* ================= 科目 ================= */
+function renderSubjects(){
+  const wrap = document.getElementById('subjectList');
+  wrap.innerHTML = '';
+  SUBJECTS.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'subject-chip' + (s===currentSubject ? ' active' : '');
+    el.textContent = s;
+    el.onclick = () => { currentSubject = s; renderSubjects(); };
+    wrap.appendChild(el);
+  });
+}
+
+/* ================= 图片压缩 ================= */
+function compressImage(file, maxSide){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.round(w*scale); h = Math.round(h*scale);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => reject(new Error('图片加载失败'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function onPickQuestion(input){
+  const f = input.files[0]; if(!f) return;
+  try{
+    questionImage = await compressImage(f, 1400);
+    document.getElementById('qThumb').src = questionImage;
+    document.getElementById('qThumb').classList.remove('hidden');
+    document.getElementById('qBtn').classList.add('has-img');
+  }catch(err){ alert('图片处理失败：'+err.message); }
+  input.value = '';
+}
+async function onPickAnswer(input){
+  const f = input.files[0]; if(!f) return;
+  try{
+    answerImage = await compressImage(f, 1400);
+    document.getElementById('aThumb').src = answerImage;
+    document.getElementById('aThumb').classList.remove('hidden');
+    document.getElementById('aBtn').classList.add('has-img');
+  }catch(err){ alert('图片处理失败：'+err.message); }
+  input.value = '';
+}
+document.getElementById('qInput').addEventListener('change', function(){ onPickQuestion(this); });
+document.getElementById('aInput').addEventListener('change', function(){ onPickAnswer(this); });
+
+/* ================= DeepSeek 调用 ================= */
+function buildMessages(){
+  const s = loadSettings();
+  const qText = document.getElementById('qText').value.trim();
+  const aText = document.getElementById('aText').value.trim();
+  const system = [
+    '你是一名南京中考辅导老师。根据学生上传的错题完成任务，并严格只输出一个 JSON 对象（不要输出多余文字）：',
+    '1. 识别题目，给出正确解题思路和正确答案；',
+    '2. 对比学生上传/输入的错误答案，分析错误原因，给出订正思路；',
+    '3. 出 3 道同类型巩固练习题，每道附正确答案。',
+    'JSON 结构（字段名固定）：',
+    '{"题目":"...","解题思路":"...","正确答案":"...","错因分析":"...","订正思路":"...",',
+    '"巩固练习":[{"题目":"...","答案":"..."},{"题目":"...","答案":"..."},{"题目":"...","答案":"..."}]}',
+    '若学生未提供错误答案，"错因分析"改为说明这类题常见错误与易错点。'
+  ].join('\n');
+
+  const content = [];
+  if(questionImage){
+    content.push({type:'image_url', image_url:{url:questionImage}});
+    content.push({type:'text', text:'（以上是错题题目照片）'});
+  }
+  if(qText) content.push({type:'text', text:'题目文字：\n'+qText});
+  if(answerImage){
+    content.push({type:'image_url', image_url:{url:answerImage}});
+    content.push({type:'text', text:'（以上是学生自己的错误答案照片）'});
+  }
+  if(aText) content.push({type:'text', text:'学生的错误答案文字：\n'+aText});
+  return [
+    {role:'system', content:system},
+    {role:'user', content:content}
+  ];
+}
+
+async function callDeepSeek(messages){
+  const s = loadSettings();
+  const url = s.baseUrl.replace(/\/$/,'') + '/chat/completions';
+  const res = await fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.apiKey},
+    body: JSON.stringify({model:s.model, messages, response_format:{type:'json_object'}, stream:false})
+  });
+  if(!res.ok){
+    let detail = '';
+    try{ detail = (await res.text()).slice(0,300); }catch(e){}
+    throw new Error('请求失败 HTTP '+res.status+'：'+detail);
+  }
+  const data = await res.json();
+  return data.choices[0].message.content;
+}
+
+function parseAnalysis(raw){
+  let t = (raw||'').trim();
+  if(t.startsWith('```')){ t = t.replace(/```(json)?/g,'').trim(); }
+  try{
+    const d = JSON.parse(t);
+    return {
+      '题目': d['题目']||'', '解题思路': d['解题思路']||'', '正确答案': d['正确答案']||'',
+      '错因分析': d['错因分析']||'', '订正思路': d['订正思路']||'',
+      '巩固练习': Array.isArray(d['巩固练习']) ? d['巩固练习'] : []
+    };
+  }catch(e){
+    return {'题目':'', '解题思路':raw, '正确答案':'', '错因分析':'', '订正思路':'', '巩固练习':[]};
+  }
+}
+
+/* ================= 分析 ================= */
+async function analyze(){
+  const s = loadSettings();
+  if(!s.apiKey){ alert('请先点右上角「设置」填入 API Key'); openSettings(); return; }
+  if(!questionImage && !document.getElementById('qText').value.trim()){
+    alert('请先上传题目照片或填写题目文字'); return;
+  }
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true; btn.textContent = '分析中，请稍候…';
+  document.getElementById('status').textContent = 'AI 分析中…';
+  try{
+    const raw = await callDeepSeek(buildMessages());
+    currentAnalysis = parseAnalysis(raw);
+    renderResult();
+    document.getElementById('status').textContent = '分析完成';
+  }catch(err){
+    document.getElementById('status').textContent = '分析失败';
+    alert('分析失败：'+err.message);
+  }finally{
+    btn.disabled = false; btn.textContent = 'AI 分析';
+  }
+}
+
+function renderResult(){
+  document.getElementById('resultCard').classList.remove('hidden');
+  document.getElementById('panel0').innerHTML =
+    '<div class="section-title">题目</div><div>'+(currentAnalysis['题目']||'(未识别)')+'</div>'+
+    '<div class="section-title" style="margin-top:10px;">解题思路</div><div>'+(currentAnalysis['解题思路']||'(无)')+'</div>'+
+    '<div class="section-title" style="margin-top:10px;">正确答案</div><div>'+(currentAnalysis['正确答案']||'(无)')+'</div>';
+  document.getElementById('panel1').innerHTML =
+    '<div class="section-title">错误原因</div><div>'+(currentAnalysis['错因分析']||'(无)')+'</div>'+
+    '<div class="section-title" style="margin-top:10px;">订正思路</div><div>'+(currentAnalysis['订正思路']||'(无)')+'</div>';
+  renderPractice(currentAnalysis['巩固练习']||[]);
+  switchTab(0);
+  document.getElementById('resultCard').scrollIntoView({behavior:'smooth'});
+}
+
+function renderPractice(items){
+  const box = document.getElementById('panel2');
+  box.innerHTML = '';
+  if(!items.length){ box.innerHTML = '<div style="color:#888">（未生成巩固练习）</div>'; return; }
+  items.slice(0,3).forEach((it, i) => {
+    const q = (typeof it === 'object' && it) ? (it['题目']||'') : String(it);
+    const a = (typeof it === 'object' && it) ? (it['答案']||'') : '';
+    const div = document.createElement('div');
+    div.className = 'practice-item';
+    div.innerHTML = '<div class="practice-q"><b>第'+(i+1)+'题</b>　'+escapeHtml(q)+'</div>'+
+      '<button class="answer-toggle" onclick="toggleAnswer(this)">查看答案</button>'+
+      '<div class="answer">'+escapeHtml(a)+'</div>';
+    box.appendChild(div);
+  });
+}
+
+function toggleAnswer(btn){
+  const ans = btn.nextElementSibling;
+  if(ans.style.display === 'block'){ ans.style.display='none'; btn.textContent='查看答案'; }
+  else{ ans.style.display='block'; btn.textContent='收起答案'; }
+}
+
+function switchTab(i){
+  for(let k=0;k<3;k++){
+    document.getElementById('tab'+k).classList.toggle('active', k===i);
+    const p = document.getElementById('panel'+k);
+    if(k===2){ p.classList.toggle('hidden', i!==2); }
+    else { p.classList.toggle('hidden', i!==k); }
+  }
+}
+
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c => ({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ================= IndexedDB ================= */
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open('cuotiben', 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains('mistakes')) db.createObjectStore('mistakes',{keyPath:'id'});
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbPut(rec){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('mistakes','readwrite');
+    tx.objectStore('mistakes').put(rec);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+async function dbAll(){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('mistakes','readonly');
+    const req = tx.objectStore('mistakes').getAll();
+    req.onsuccess = () => { db.close(); resolve(req.result||[]); };
+    req.onerror = () => { db.close(); reject(req.error); };
+  });
+}
+async function dbDel(id){
+  const db = await openDB();
+  return new Promise((resolve,reject)=>{
+    const tx = db.transaction('mistakes','readwrite');
+    tx.objectStore('mistakes').delete(id);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+
+/* ================= 保存与历史 ================= */
+async function saveRecord(){
+  if(!currentAnalysis){ alert('没有可保存的分析结果'); return; }
+  const rec = {
+    id: Date.now(),
+    subject: currentSubject,
+    questionImage, answerImage,
+    questionText: document.getElementById('qText').value.trim(),
+    wrongAnswerText: document.getElementById('aText').value.trim(),
+    analysis: currentAnalysis,
+    createdAt: new Date().toLocaleString('zh-CN')
+  };
+  await dbPut(rec);
+  document.getElementById('status').textContent = '已保存';
+  renderHistory();
+}
+
+async function renderHistory(){
+  const list = document.getElementById('historyList');
+  const rows = (await dbAll()).sort((a,b)=>b.id-a.id);
+  if(!rows.length){ list.innerHTML = '<div style="color:#888">暂无错题记录</div>'; return; }
+  list.innerHTML = '';
+  rows.forEach(r => {
+    const q = (r.analysis && r.analysis['题目']) || r.questionText || '(未识别题目)';
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML =
+      '<div class="history-top"><span class="history-subject">'+escapeHtml(r.subject)+'</span>'+
+      '<span class="history-time">'+escapeHtml(r.createdAt)+'</span></div>'+
+      '<div class="history-q">'+escapeHtml(String(q).slice(0,60))+'</div>'+
+      '<div class="history-actions">'+
+      '<button class="answer-toggle" onclick="viewRecord('+r.id+')">查看</button>　'+
+      '<button class="answer-toggle" style="color:#e5484d;" onclick="delRecord('+r.id+')">删除</button></div>';
+    list.appendChild(div);
+  });
+}
+
+async function viewRecord(id){
+  const rows = await dbAll();
+  const r = rows.find(x => x.id === id);
+  if(!r) return;
+  currentAnalysis = r.analysis;
+  questionImage = r.questionImage; answerImage = r.answerImage;
+  document.getElementById('qText').value = r.questionText||'';
+  document.getElementById('aText').value = r.wrongAnswerText||'';
+  if(r.questionImage){ document.getElementById('qThumb').src = r.questionImage; document.getElementById('qThumb').classList.remove('hidden'); }
+  if(r.answerImage){ document.getElementById('aThumb').src = r.answerImage; document.getElementById('aThumb').classList.remove('hidden'); }
+  renderResult();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+async function delRecord(id){
+  if(!confirm('确定删除这条错题？')) return;
+  await dbDel(id);
+  renderHistory();
+}
+
+/* ================= 设置 ================= */
+function openSettings(){
+  const s = loadSettings();
+  document.getElementById('cfgKey').value = s.apiKey;
+  document.getElementById('cfgUrl').value = s.baseUrl;
+  document.getElementById('cfgModel').value = s.model;
+  document.getElementById('settingsModal').classList.remove('hidden');
+}
+function closeSettings(){ document.getElementById('settingsModal').classList.add('hidden'); }
+function saveSettings(){
+  persistSettings({
+    apiKey: document.getElementById('cfgKey').value.trim(),
+    baseUrl: document.getElementById('cfgUrl').value.trim() || 'https://api.deepseek.com',
+    model: document.getElementById('cfgModel').value.trim() || 'deepseek-v4-flash-vision-exp'
+  });
+  closeSettings();
+  alert('设置已保存');
+}
+
+/* ================= 初始化 ================= */
+renderSubjects();
+renderHistory();
+</script>
+</body>
+</html>
